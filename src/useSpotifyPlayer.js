@@ -9,7 +9,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 
-export default function useSpotifyPlayer(tracks, playMode = 'normal') {
+export default function useSpotifyPlayer(tracks, playMode = 'normal', active = true) {
   const audioRef = useRef(new Audio());
   const playModeRef = useRef(playMode);
   playModeRef.current = playMode;
@@ -51,8 +51,18 @@ export default function useSpotifyPlayer(tracks, playMode = 'normal') {
     uri: null,
   };
 
+  // Pause this player whenever it isn't the active source, so switching between
+  // local / Spotify / YouTube never leaves two audio elements playing at once.
+  useEffect(() => {
+    if (!active) {
+      audio.pause();
+      setIsPlaying(false);
+    }
+  }, [active]);
+
   // ── Load track when index or tracks change ────────────────
   useEffect(() => {
+    if (!active) return;
     if (tracks.length === 0) return;
     const t = tracks[trackIndex];
     if (!t) return;
@@ -113,13 +123,10 @@ export default function useSpotifyPlayer(tracks, playMode = 'normal') {
     }
     nextIdxRef.current = nextIdx;
 
+    // Only warm the immediate next track. Pre-fetching +2/-1 as well spawned
+    // several concurrent yt-dlp processes per song change, which bogs down
+    // weaker machines for little benefit.
     prefetch(nextIdx);
-
-    // Shuffle's second hop is unpredictable, so only look ahead in linear mode
-    if (playMode !== 'shuffle') {
-      prefetch((trackIndex + 2) % tracks.length);
-      prefetch((trackIndex - 1 + tracks.length) % tracks.length);
-    }
   }, [trackIndex, tracks, playMode]);
 
   // ── Audio event listeners ─────────────────────────────────
@@ -176,6 +183,11 @@ export default function useSpotifyPlayer(tracks, playMode = 'normal') {
       setIsPlaying(true);
     }
   }, [isPlaying]);
+
+  const playIndex = useCallback((i) => {
+    setTrackIndex(i);
+    setIsPlaying(true);
+  }, []);
 
   const next = useCallback(() => {
     setTrackIndex((prev) => {
@@ -238,6 +250,7 @@ export default function useSpotifyPlayer(tracks, playMode = 'normal') {
     setVolume,
     muted,
     toggleMute,
+    playIndex,
     loading,
   };
 }

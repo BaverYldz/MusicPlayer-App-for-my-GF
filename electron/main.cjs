@@ -1,5 +1,5 @@
 require('dotenv').config();
-const { app, BrowserWindow, ipcMain, screen, shell, protocol, net } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, shell, protocol, net, components } = require('electron');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const path = require('node:path');
@@ -11,6 +11,15 @@ const fs = require('node:fs');
 const jwt = require('jsonwebtoken');
 
 const execFileAsync = promisify(execFile);
+
+// The castlabs Widevine component installer (components.whenReady) spawns a
+// helper process that the Windows Chromium sandbox blocks — it shows up as
+// "Sandbox cannot access executable / Access is denied (0x5)" and makes the
+// Widevine CDM fail to install ("Failed to install required components").
+// Without the CDM the Spotify Web Playback SDK can't play DRM-protected audio.
+// Disabling the sandbox lets the component install. Acceptable for a local
+// single-user player; revisit if this ever ships more widely.
+app.commandLine.appendSwitch('no-sandbox');
 
 // Custom protocol used by the renderer's <audio> — main fetches the actual
 // stream so we can attach headers and forward Range requests for seeking.
@@ -25,6 +34,10 @@ protocol.registerSchemesAsPrivileged([
     privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true },
   },
 ]);
+
+// Whether the Widevine CDM installed this session. Gates real Spotify SDK
+// playback in the renderer; when false the app falls back to the YouTube bridge.
+let widevineReady = false;
 
 // ── Apple Music developer token ──────────────────────────
 let appleMusicToken = null;
@@ -393,6 +406,33 @@ function createWindow() {
   };
   const onClose = () => win.close();
 
+  // Mini mode: shrink to a small always-on-top footprint in the bottom-right,
+  // and restore the previous bounds on exit. Aspect ratio is preserved so the
+  // whole pixel-art UI just scales down.
+  let preMiniBounds = null;
+  const onSetMini = (_e, enabled) => {
+    if (win.isDestroyed()) return;
+    if (enabled) {
+      if (!preMiniBounds) preMiniBounds = win.getBounds();
+      const { workArea } = screen.getPrimaryDisplay();
+      const miniWidth = 230;
+      const miniHeight = Math.round(miniWidth / ASPECT);
+      win.setBounds({
+        x: workArea.x + workArea.width - miniWidth - 20,
+        y: workArea.y + workArea.height - miniHeight - 20,
+        width: miniWidth,
+        height: miniHeight,
+      });
+      win.setAlwaysOnTop(true, 'floating');
+    } else {
+      win.setAlwaysOnTop(false);
+      if (preMiniBounds) {
+        win.setBounds(preMiniBounds);
+        preMiniBounds = null;
+      }
+    }
+  };
+
   const onResize = (_e, { dx, dy, corner }) => {
     if (win.isDestroyed()) return;
     const bounds = win.getBounds();
@@ -475,6 +515,7 @@ function createWindow() {
   ipcMain.on('window-maximize', onMaximize);
   ipcMain.on('window-close', onClose);
   ipcMain.on('window-resize', onResize);
+  ipcMain.on('window-set-mini', onSetMini);
   ipcMain.on('open-external', onOpenExternal);
   ipcMain.on('set-theme', onSetTheme);
 
@@ -484,6 +525,7 @@ function createWindow() {
     ipcMain.removeListener('window-maximize', onMaximize);
     ipcMain.removeListener('window-close', onClose);
     ipcMain.removeListener('window-resize', onResize);
+    ipcMain.removeListener('window-set-mini', onSetMini);
     ipcMain.removeListener('open-external', onOpenExternal);
     ipcMain.removeListener('set-theme', onSetTheme);
   });
@@ -531,6 +573,8 @@ ipcMain.handle('get-apple-music-token', () => {
   return generateAppleMusicToken();
 });
 
+ipcMain.handle('get-widevine-ready', () => widevineReady);
+
 ipcMain.handle('get-stream-url', async (_e, title, artist) => {
   try {
     return await getStreamUrl(title, artist);
@@ -553,7 +597,7 @@ ipcMain.handle('get-local-playlist', async () => {
 ipcMain.handle('get-local-audio-path', (_e, filename) => {
   if (typeof filename !== 'string' || !filename) return null;
   // Reject path traversal and absolute paths — filename must be a basename
-  if (filename.includes('/') || filename.includes('\\') || filename.includes('..')) {
+  if (filename.includes('/') || filename.includes('\\') || filename === '..' || filename === '.') {
     return null;
   }
   // Use a custom protocol so the dev renderer (served over http://) can play it —
@@ -610,7 +654,7 @@ ipcMain.handle('youtube-oauth-start', async (_e, { clientId, scope, state, codeC
 
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       if (error) {
-        res.end(`<!doctype html><meta charset=utf-8><title>cupid player</title><style>body{font-family:system-ui;background:#1a1a1a;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}</style><div>Auth failed: ${error}. You can close this window.</div>`);
+        res.end(`<!doctype html><meta charset=utf-8><title>dianita player</title><style>body{font-family:system-ui;background:#1a1a1a;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}</style><div>Auth failed: ${error}. You can close this window.</div>`);
         rejectCode(new Error(error));
       } else if (!code) {
         res.end('<!doctype html><meta charset=utf-8><div>Missing code. You can close this window.</div>');
@@ -619,7 +663,7 @@ ipcMain.handle('youtube-oauth-start', async (_e, { clientId, scope, state, codeC
         res.end('<!doctype html><meta charset=utf-8><div>State mismatch. You can close this window.</div>');
         rejectCode(new Error('OAuth state mismatch'));
       } else {
-        res.end('<!doctype html><meta charset=utf-8><title>cupid player</title><style>body{font-family:system-ui;background:#1a1a1a;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}</style><div>✓ Signed in — you can close this window and return to Cupid Player.</div>');
+        res.end('<!doctype html><meta charset=utf-8><title>dianita player</title><style>body{font-family:system-ui;background:#1a1a1a;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}</style><div>✓ Signed in — you can close this window and return to Dianita Player.</div>');
         resolveCode(code);
       }
 
@@ -676,7 +720,33 @@ ipcMain.handle('youtube-oauth-cancel', () => {
   }
 });
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  // castlabs Widevine build: load the Widevine CDM before any DRM/EME playback.
+  // The Spotify Web Playback SDK plays protected content via EME, so without this
+  // the SDK connects but audio silently never starts. No-op on non-castlabs builds.
+  if (components && typeof components.whenReady === 'function') {
+    // The CDM downloads from Google's component service on first launch; a flaky
+    // download can leave a partial that wedges the install, so retry once.
+    let installed = false;
+    for (let attempt = 1; attempt <= 2 && !installed; attempt++) {
+      try {
+        await components.whenReady();
+        installed = true;
+        widevineReady = true;
+        console.log('[widevine] components ready');
+      } catch (err) {
+        if (attempt < 2) {
+          console.warn(`[widevine] install attempt ${attempt} failed, retrying:`, err.message);
+          await new Promise((r) => setTimeout(r, 1500));
+        } else {
+          // Non-fatal: the app still runs, but Spotify SDK playback won't work
+          // until the Widevine CDM installs (needs internet on first launch).
+          console.warn('[widevine] component install failed — Spotify playback disabled:', err.message);
+        }
+      }
+    }
+  }
+
   if (process.platform === 'darwin' && app.dock) {
     app.dock.setIcon(path.join(__dirname, '..', 'assets', 'pink', 'favicon.png'));
   }
@@ -687,7 +757,7 @@ app.whenReady().then(() => {
     try {
       const u = new URL(request.url);
       const filename = decodeURIComponent(u.pathname.replace(/^\//, ''));
-      if (!filename || filename.includes('..') || filename.includes('\\') || filename.includes('/')) {
+      if (!filename || filename === '..' || filename === '.' || filename.includes('\\') || filename.includes('/')) {
         return new Response('forbidden', { status: 403 });
       }
       const filePath = path.join(userAudioDir(), filename);
@@ -752,7 +822,7 @@ app.whenReady().then(() => {
       const range = request.headers.get('Range');
       if (range) headers.Range = range;
 
-      const upstream = await net.fetch(streamUrl, { headers });
+      const upstream = await fetch(streamUrl, { headers });
       const respHeaders = new Headers(upstream.headers);
       respHeaders.set('Content-Type', 'audio/mp4');
       return new Response(upstream.body, {
@@ -768,9 +838,9 @@ app.whenReady().then(() => {
 
   createWindow();
 
-  // Pre-warm both engines so the first track load skips cold-start
-  getInnertube().catch(() => {});
-  execFile(getYtDlpPath(), ['--version'], () => {});
+  // Note: youtubei.js / yt-dlp are initialised lazily on first stream request
+  // instead of pre-warmed at launch — this keeps startup light and avoids any
+  // background work when the user only ever plays local files.
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

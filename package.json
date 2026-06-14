@@ -1,5 +1,5 @@
 {
-  "name": "cupid-player",
+  "name": "dianita-player",
   "version": "0.0.0",
   "private": true,
   "description": "A desktop media player",
@@ -17,27 +17,27 @@
   "dependencies": {
     "dotenv": "^17.4.2",
     "jsonwebtoken": "^9.0.3",
-    "music-metadata": "^11.12.3",
-    "music-metadata-browser": "^2.5.11",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "youtubei.js": "^17.0.1",
-    "yt-dlp-exec": "^1.0.2"
+    "youtubei.js": "^17.0.1"
   },
   "devDependencies": {
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.2",
     "cross-env": "^7.0.3",
-    "electron": "^33.4.11",
+    "electron": "github:castlabs/electron-releases#v33.4.11+wvcus",
     "electron-builder": "^25.1.8",
     "nodemon": "^3.1.14",
     "vite": "^6.0.7",
     "wait-on": "^8.0.1"
   },
   "build": {
-    "appId": "com.codedbycupidity.cupid-player",
-    "productName": "Cupid Player",
+    "appId": "com.dianita.dianita-player",
+    "productName": "Dianita Player",
+    "electronDownload": {
+      "mirror": "https://github.com/castlabs/electron-releases/releases/download/v"
+    },
     "files": [
       "dist/**/*",
       "electron/**/*",

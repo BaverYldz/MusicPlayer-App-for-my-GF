@@ -1,17 +1,177 @@
 [
-  { "file": "Lovers Rock.mp3", "title": "Lovers Rock", "artist": "TV Girl", "album": "French Exit", "art": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/3d/09/0c/3d090c87-f02b-3c3c-cedf-603cc900082f/888174780955_cover.jpg/600x600bb.jpg" },
-  { "file": "Come Inside Of My Heart.mp3", "title": "Come Inside Of My Heart", "artist": "IV OF SPADES", "album": "CLAPCLAPCLAP!", "art": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a4/e0/8d/a4e08db1-0d81-e8c4-6fc5-877761b22063/190295484996.jpg/600x600bb.jpg" },
-  { "file": "Pluto Projector.mp3", "title": "Pluto Projector", "artist": "Rex Orange County", "album": "Pony", "art": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/e3/af/48/e3af4809-2a90-38c3-c485-44ae6471f75b/886447950241.jpg/600x600bb.jpg" },
-  { "file": "There Is a Light That Never Goes Out.mp3", "title": "There Is a Light That Never Goes Out", "artist": "The Smiths", "album": "The Queen Is Dead", "art": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/1a/e8/70/1ae870c3-b402-096b-c4c4-8022af5a2ed9/745099189662.jpg/600x600bb.jpg" },
-  { "file": "Kiss Me.mp3", "title": "Kiss Me", "artist": "Sixpence None the Richer", "album": "Sixpence None the Richer", "art": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/0f/6b/92/0f6b92f7-52e1-67e4-6a7b-7196ef793cdc/080688551261.png/600x600bb.jpg" },
-  { "file": "Sesame Syrup.mp3", "title": "Sesame Syrup", "artist": "Cigarettes After Sex", "album": "Crush", "art": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/38/eb/db/38ebdb06-1924-4f50-a8d8-a8629065e0f9/720841235095_Cover.jpg/600x600bb.jpg" },
-  { "file": "Over the Moon.mp3", "title": "Over the Moon", "artist": "The Marías", "album": "Superclean, Vol. II", "art": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/71/5f/fc/715ffc50-c006-500b-ad3e-830a6a6bbc70/artwork.jpg/600x600bb.jpg" },
-  { "file": "Lovesick.mp3", "title": "Lovesick", "artist": "Laufey", "album": "Bewitched", "art": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/1f/de/6c/1fde6cb4-9703-c214-cdc6-8ecf7d0f0aa0/197189040030.jpg/600x600bb.jpg" },
-  { "file": "Apocalypse.mp3", "title": "Apocalypse", "artist": "Cigarettes After Sex", "album": "Cigarettes After Sex", "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b3/5e/0f/b35e0fbe-2370-fc48-0f0c-977525e93bf2/720841214601_Cover.jpg/600x600bb.jpg" },
-  { "file": "Glue Song.mp3", "title": "Glue Song", "artist": "beabadoobee", "album": "Glue Song", "art": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/76/6e/b6/766eb6e4-d746-00cf-7009-5d3719854f65/196922349447_Cover.jpg/600x600bb.jpg" },
-  { "file": "Morning Sex.mp3", "title": "Morning Sex", "artist": "Ralph Castelli", "album": "Morning Sex", "art": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/61/f4/b8/61f4b812-09d7-cad0-87ed-1905df32adff/859732517597.jpg/600x600bb.jpg" },
-  { "file": "Thinkin Bout You.mp3", "title": "Thinkin Bout You", "artist": "Frank Ocean", "album": "channel ORANGE", "art": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/04/f8/63/04f863fc-2852-604f-c910-a97ac069506b/12UMGIM40339.rgb.jpg/600x600bb.jpg" },
-  { "file": "Get You.mp3", "title": "Get You", "artist": "Daniel Caesar", "album": "Freudian", "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b6/cd/1a/b6cd1a5b-83af-a1e2-0ad7-ea530fcf2522/859722261219.jpg/600x600bb.jpg" },
-  { "file": "Lovesong.mp3", "title": "Lovesong", "artist": "beabadoobee", "album": "Beatopia", "art": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/15/13/6b/15136b77-3a59-2f4e-d0ae-588f8d64802b/196922094361_Cover.jpg/600x600bb.jpg" },
-  { "file": "Congratulations.mp3", "title": "Congratulations", "artist": "Mac Miller", "album": "The Divine Feminine", "art": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/1e/5c/ad/1e5cadeb-6f0c-86a0-9e85-6487a848d866/093624917168.jpg/600x600bb.jpg" }
+  {
+    "file": "Anil Emre Daldal - M..mp3",
+    "title": "M.",
+    "artist": "Anil Emre Daldal",
+    "album": "M. - Single",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/b4/b4/30/b4b43018-8b29-ae0b-de41-7c35093c29d6/cover.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Apocalypse - Cigarettes After Sex.mp3",
+    "title": "Apocalypse",
+    "artist": "Cigarettes After Sex",
+    "album": "Cigarettes After Sex",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b3/5e/0f/b35e0fbe-2370-fc48-0f0c-977525e93bf2/720841214601_Cover.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Avicii - Addicted To You.mp3",
+    "title": "Addicted To You",
+    "artist": "Avicii",
+    "album": "True",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/18/5b/1e/185b1ef5-5d97-19d8-aebf-8e29e41874ef/13UAAIM59255.rgb.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Butch 4 Butch - Rio Romeo.mp3",
+    "title": "Butch 4 Butch",
+    "artist": "Rio Romeo",
+    "album": "Good God!",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/ba/65/56/ba6556e9-0f2c-e354-f584-9ce5c4bcecdb/artwork.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Carla Morrison - Valentina (letra).mp3",
+    "title": "Valentina",
+    "artist": "Carla Morrison",
+    "album": "Aprendiendo a Aprender - EP",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/79/71/af/7971afb8-467b-3e62-0bf3-846e358fa61d/859718075653.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Cigarettes out the Window.mp3",
+    "title": "Cigarettes out the Window",
+    "artist": "TV Girl",
+    "album": "Who Really Cares",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/f7/48/1b/f7481be7-f879-64de-fccb-9a464aa7506f/190394310509_cover.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Ella Fitzgerald The Boy from Ipanema 1965  rare.mp3",
+    "title": "The Boy From Ipanema",
+    "artist": "Ella Fitzgerald",
+    "album": "Pure Ella",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/65/6e/fb/656efb76-ba63-3091-d458-7539948e45e4/14UMGIM51556.rgb.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Eternal Love.mp3",
+    "title": "Eternal Love",
+    "artist": "T.G.M",
+    "album": "Dear Unknown Friend LP (feat. Q-Mulus)",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/b1/6a/5b/b16a5bf5-5604-5dcc-e65b-ab173842d20e/cover.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "EYEDRESS - SOMETHING ABOUT YOU (FEAT. DENT MAY) (OFFICIAL VIDEO).mp3",
+    "title": "Something About You",
+    "artist": "Eyedress & Dent May",
+    "album": "Something About You - Single",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/46/f3/75/46f37584-aa81-3277-4565-24b1557acf89/0878390007394_cover.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Frankie Valli - Can't Take My Eyes Off You (Official Audio).mp3",
+    "title": "Can't Take My Eyes Off You",
+    "artist": "Frankie Valli",
+    "album": "The Very Best of Frankie Valli and the Four Seasons",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/a0/b6/98/a0b6983b-3e5b-0a42-3d04-308425815922/s06.tapekocb.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "girl in red - we fell in love in october.mp3",
+    "title": "We Fell in Love in October",
+    "artist": "girl in red",
+    "album": "we fell in love in october / forget her - Single",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/31/bd/f4/31bdf42e-33aa-7968-c345-d09428c14856/5054526166202.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Golden Brown.mp3",
+    "title": "Golden Brown",
+    "artist": "The Stranglers",
+    "album": "La folie",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/49/b1/36/49b136c1-10e1-89c8-aa3a-1aa00abcacc2/dj.nzpozdjn.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Julio Iglesias - Con la Misma Piedra.mp3",
+    "title": "Con la Misma Piedra (With the Same Stone)",
+    "artist": "Julio Iglesias",
+    "album": "Momentos",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music/ae/77/a7/mzi.diuswsoi.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Lana Del Rey - Brooklyn Baby (Official Audio).mp3",
+    "title": "Brooklyn Baby",
+    "artist": "Lana Del Rey",
+    "album": "Ultraviolence",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/83/1c/52/831c528b-caa0-dc8e-bc33-5547a9f7db4a/14UMGIM20260.rgb.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Lana Del Rey - Margaret (Audio) ft. Bleachers.mp3",
+    "title": "Margaret (feat. Bleachers)",
+    "artist": "Lana Del Rey",
+    "album": "Did you know that there's a tunnel under Ocean Blvd",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/7c/c4/e5/7cc4e501-6b09-b379-bb54-a40de4615aa3/22UM1IM33313.rgb.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Lana Del Rey - Mariners Apartment Complex.mp3",
+    "title": "Mariners Apartment Complex",
+    "artist": "Lana Del Rey",
+    "album": "Norman Fucking Rockwell!",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/bf/16/a6/bf16a67f-27f1-8f15-0810-bb5ab5164bc9/19UMGIM69269.rgb.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Lord Huron - The Night We Met (Official Audio).mp3",
+    "title": "The Night We Met",
+    "artist": "Lord Huron",
+    "album": "Strange Trails",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/55/41/4a/55414a18-861a-79d1-e575-5bf8cf205dbe/886445056839_Cover.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "New West - Those Eyes (Home Session).mp3",
+    "title": "Those Eyes",
+    "artist": "New West",
+    "album": "Those Eyes - Single",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/eb/56/0b/eb560b22-e411-02e8-4608-6961e2c0d90f/23UMGIM00586.rgb.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Nothing's Gonna Hurt You Baby - Cigarettes After Sex.mp3",
+    "title": "Nothing's Gonna Hurt You Baby",
+    "artist": "Cigarettes After Sex",
+    "album": "I. - EP",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/9a/eb/1c/9aeb1c86-7dd7-b31e-9a40-e26a1ae38d89/720841228202_Cover.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "TARKAN - Dudu.mp3",
+    "title": "Dudu",
+    "artist": "Tarkan",
+    "album": "Dudu",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/87/31/83/87318309-ee36-f8ca-ad06-80abe730a9f5/cover.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "The Marías - No One Noticed (Audio).mp3",
+    "title": "No One Noticed (Extended Spanish)",
+    "artist": "The Marías",
+    "album": "No One Noticed (Extended) - Single",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/72/63/51/726351e7-2016-48f3-07f8-0891c9eb5e53/075679624161.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "The Ronettes - Be My Baby (Official Audio).mp3",
+    "title": "Be My Baby",
+    "artist": "The Ronettes",
+    "album": "Be My Baby: The Very Best of The Ronettes",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/94/45/82/94458262-998b-3a64-5461-b9230a55643e/mzi.xefbhabm.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Vendredi sur Mer - Écoute chérie (Clip officiel).mp3",
+    "title": "Écoute chérie",
+    "artist": "Vendredi sur Mer",
+    "album": "Premiers émois",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/42/1c/61/421c61bc-cd94-d4ce-58e0-156293cfd731/886447607282.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Vietsub  Sienna - The Marias  Lyrics Video.mp3",
+    "title": "Sienna",
+    "artist": "The Marías",
+    "album": "Submarine",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/0b/4d/b6/0b4db6bd-2d40-55a5-1714-67f5c816294d/075679659644.jpg/600x600bb.jpg"
+  },
+  {
+    "file": "Wicked Game.mp3",
+    "title": "Wicked Game",
+    "artist": "Chris Isaak",
+    "album": "Heart Shaped World",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/d0/34/9b/d0349b33-35fb-8913-8755-08b6a1bdd382/21UMGIM47740.rgb.jpg/600x600bb.jpg"
+  }
 ]

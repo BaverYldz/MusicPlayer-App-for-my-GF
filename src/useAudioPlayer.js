@@ -7,7 +7,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
  * loaded in App via window.cupid.getLocalPlaylist(). Files are resolved
  * to file:// URLs through getAudioPath so spaces/Unicode work correctly.
  */
-export default function useAudioPlayer(tracks, playMode = 'normal', getAudioPath) {
+export default function useAudioPlayer(tracks, playMode = 'normal', getAudioPath, active = true) {
   const audioRef = useRef(new Audio());
   const playModeRef = useRef(playMode);
   playModeRef.current = playMode;
@@ -36,8 +36,18 @@ export default function useAudioPlayer(tracks, playMode = 'normal', getAudioPath
   const audio = audioRef.current;
   audio.volume = muted ? 0 : volume;
 
+  // Pause this player whenever it isn't the active source, so switching between
+  // local / Spotify / YouTube never leaves two audio elements playing at once.
+  useEffect(() => {
+    if (!active) {
+      audio.pause();
+      setIsPlaying(false);
+    }
+  }, [active]);
+
   // Load track when index or tracks change
   useEffect(() => {
+    if (!active) return;
     const t = tracks[trackIndex];
     if (!t || !t.file) return;
 
@@ -120,6 +130,11 @@ export default function useAudioPlayer(tracks, playMode = 'normal', getAudioPath
     else play();
   }, [isPlaying, play, pause]);
 
+  const playIndex = useCallback((i) => {
+    setTrackIndex(i);
+    setIsPlaying(true);
+  }, []);
+
   const next = useCallback(() => {
     setTrackIndex((prev) => {
       if (tracks.length === 0) return 0;
@@ -179,5 +194,6 @@ export default function useAudioPlayer(tracks, playMode = 'normal', getAudioPath
     setVolume,
     muted,
     toggleMute,
+    playIndex,
   };
 }

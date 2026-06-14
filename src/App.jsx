@@ -3,9 +3,12 @@ import { createPortal } from 'react-dom';
 import './App.css';
 import useAudioPlayer from './useAudioPlayer';
 import useSpotifyPlayer from './useSpotifyPlayer';
+import useSpotifySdkPlayer from './useSpotifySdkPlayer';
 import useTheme from './useTheme';
+import useDominantColor from './useDominantColor';
+import LyricsPanel from './LyricsPanel';
 import { login as spotifyLogin, handleCallback, isLoggedIn as isSpotifyLoggedIn, logout as spotifyLogout } from './spotify/auth.js';
-import { fetchPlaylistTracks as fetchSpotifyTracks, fetchMyPlaylists as fetchSpotifyPlaylists } from './spotify/api.js';
+import { fetchPlaylistTracks as fetchSpotifyTracks, fetchMyPlaylists as fetchSpotifyPlaylists, searchTracks as searchSpotifyTracks } from './spotify/api.js';
 import { login as appleLogin, logout as appleLogout, isLoggedIn as isAppleLoggedIn, initMusicKit } from './apple/auth.js';
 import { fetchMyPlaylists as fetchApplePlaylists, fetchPlaylistTracks as fetchAppleTracks } from './apple/api.js';
 import {
@@ -25,6 +28,10 @@ import {
 import progressBarStars from '../assets/progress_bar_stars.png';
 import star from '../assets/star.png';
 import starSelected from '../assets/star_selected.png';
+
+// Stable empty array so the idle player hook doesn't see a new tracks
+// reference every render (which would reset its index in a loop).
+const EMPTY_TRACKS = [];
 
 function useResize(corner) {
   const onMouseDown = useCallback((e) => {
@@ -57,6 +64,28 @@ function formatTime(seconds) {
   const m = Math.floor(seconds / 60);
   const s = Math.floor(seconds % 60);
   return `${m}:${s.toString().padStart(2, '0')}`;
+}
+
+function useCurrentTime() {
+  const [time, setTime] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return time;
+}
+
+function Countdown({ targetDate }) {
+  const time = useCurrentTime();
+  const diff = Math.max(0, targetDate.getTime() - time.getTime());
+  
+  const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+  const m = Math.floor((diff / 1000 / 60) % 60);
+  const s = Math.floor((diff / 1000) % 60);
+
+  if (diff === 0) return <div>it's time! ❤️</div>;
+  return <div>{d}d {h}h {m}m {s}s</div>;
 }
 
 function SettingsDropdown({ value, options, onChange }) {
@@ -196,6 +225,7 @@ export default function App() {
   const [youtubeLoggingIn, setYoutubeLoggingIn] = useState(false);
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('');
   const [streamTracks, setStreamTracks] = useState([]);
+  const [streamContextUri, setStreamContextUri] = useState(null);
   const [spotifyPlaylists, setSpotifyPlaylists] = useState([]);
   const [applePlaylists, setApplePlaylists] = useState([]);
   const [youtubePlaylists, setYoutubePlaylists] = useState([]);
@@ -218,6 +248,13 @@ export default function App() {
   const [showDebug] = useState(false);
   const [localTracks, setLocalTracks] = useState([]);
 
+  // ── New UI feature state ─────────────────────────────────
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [showLyrics, setShowLyrics] = useState(false);
+  const [miniMode, setMiniMode] = useState(false);
+
   const loadLocalPlaylist = useCallback(async () => {
     if (!window.cupid?.getLocalPlaylist) return;
     try {
@@ -230,12 +267,35 @@ export default function App() {
 
   useEffect(() => { loadLocalPlaylist(); }, [loadLocalPlaylist]);
 
-  const local = useAudioPlayer(localTracks, playMode, window.cupid?.getLocalAudioPath);
-  const streaming = useSpotifyPlayer(streamTracks, playMode);
+  // Hybrid Spotify playback: use the real Web Playback SDK when the Widevine CDM
+  // installed, otherwise fall back to the YouTube-audio bridge. widevineReady is
+  // resolved once at startup (the main process knows if the CDM installed).
+  const [widevineReady, setWidevineReady] = useState(false);
+  useEffect(() => {
+    window.cupid?.getWidevineReady?.()
+      .then((v) => setWidevineReady(!!v))
+      .catch(() => {});
+  }, []);
+
+  const isSpotifyStreaming = source === 'streaming' && musicService === 'spotify';
+  const spotifyViaSdk = isSpotifyStreaming && widevineReady;
+  // Everything that isn't real-SDK Spotify plays through the bridge:
+  // YouTube, Apple, and Spotify-without-Widevine (matched to YouTube audio).
+  const streamingViaBridge = source === 'streaming' && !spotifyViaSdk;
+
+  const local = useAudioPlayer(localTracks, playMode, window.cupid?.getLocalAudioPath, source !== 'streaming');
+  const bridge = useSpotifyPlayer(streamingViaBridge ? streamTracks : EMPTY_TRACKS, playMode, streamingViaBridge);
+  const spotifySdk = useSpotifySdkPlayer(
+    spotifyViaSdk ? streamTracks : EMPTY_TRACKS,
+    playMode,
+    { enabled: spotifyViaSdk, contextUri: streamContextUri },
+  );
+  const streaming = spotifyViaSdk ? spotifySdk : bridge;
   const player = source === 'streaming' ? streaming : local;
 
   const {
     track,
+    trackIndex,
     isPlaying,
     progress,
     duration,
@@ -248,11 +308,49 @@ export default function App() {
     setVolume,
     muted,
     toggleMute,
+    playIndex,
+    ready: playerReady,
+    loading: playerLoading,
+    error: playerError,
   } = player;
 
   const cyclePlayMode = useCallback(() => {
     setPlayMode((m) => m === 'normal' ? 'shuffle' : m === 'shuffle' ? 'repeat' : 'normal');
   }, []);
+
+  // Tint the glow behind the record from the current album art.
+  const glowColor = useDominantColor(track.art);
+
+  // Reflect mini-mode into the actual window (shrink + always-on-top).
+  useEffect(() => {
+    window.cupid?.setMini?.(miniMode);
+  }, [miniMode]);
+
+  // ── Spotify search ───────────────────────────────────────
+  const runSearch = useCallback(async (query) => {
+    const q = query.trim();
+    if (!q) { setSearchResults([]); return; }
+    setSearching(true);
+    setSettingsError(null);
+    try {
+      const results = await searchSpotifyTracks(q);
+      setSearchResults(results);
+      if (results.length === 0) setSettingsError('No results');
+    } catch (err) {
+      setSettingsError(err.message);
+    } finally {
+      setSearching(false);
+    }
+  }, []);
+
+  // Play a search result: make the results the queue, starting at the clicked
+  // track (rotate so it plays first, the rest follow as up-next).
+  const playSearchResult = useCallback((index) => {
+    const rotated = searchResults.slice(index).concat(searchResults.slice(0, index));
+    setStreamContextUri(null);
+    setStreamTracks(rotated);
+    setSource('streaming');
+  }, [searchResults]);
 
   // ── Fetch Spotify playlists ────────────────────────────
   const loadSpotifyPlaylists = useCallback((silent = false) => {
@@ -299,6 +397,7 @@ export default function App() {
         setSettingsError('Playlist is empty or private');
         return;
       }
+      setStreamContextUri(null);
       setStreamTracks(tracks);
       setSource('streaming');
       setYoutubeUrlInput('');
@@ -346,6 +445,9 @@ export default function App() {
         setSettingsError('Playlist is empty');
         return;
       }
+      // For Spotify, hand the SDK the playlist context so it owns the full queue
+      // (handles >100 tracks and native next/prev). Other sources play by URI list.
+      setStreamContextUri(service === 'spotify' ? `spotify:playlist:${id}` : null);
       setStreamTracks(tracks);
       setSource('streaming');
     } catch (err) {
@@ -364,9 +466,13 @@ export default function App() {
   const [needleLifted, setNeedleLifted] = useState(false);
   const [starHovered, setStarHovered] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [settingsTab, setSettingsTab] = useState('music');
+  const [musicSubTab, setMusicSubTab] = useState('library'); // 'library' | 'queue' | 'look'
   const [dragging, setDragging] = useState(false);
   const [hoverProgress, setHoverProgress] = useState(null);
   const seekRef = useRef(null);
+  
+  const currentTimeObj = useCurrentTime();
 
   useEffect(() => {
     if (!dragging) return;
@@ -416,15 +522,23 @@ export default function App() {
   const currentFrames = isPink ? assets.recordFramesA : assets.recordFramesB;
   const incomingFrames = isPink ? assets.recordFramesB : assets.recordFramesA;
 
-  // Spin animation while playing
+  // Pause animation work whenever the window is minimized/hidden.
+  const [pageHidden, setPageHidden] = useState(() => document.hidden);
   useEffect(() => {
-    if (!isPlaying || swapping) return;
+    const onVis = () => setPageHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  // Spin animation while playing (skipped when the window isn't visible)
+  useEffect(() => {
+    if (!isPlaying || swapping || pageHidden) return;
     const interval = setInterval(() => {
       setRecordFrame((f) => (f + 1) % currentFrames.length);
       setNeedleFrame((f) => (f + 1) % assets.needlePlayFrames.length);
     }, 400);
     return () => clearInterval(interval);
-  }, [isPlaying, swapping, currentFrames.length]);
+  }, [isPlaying, swapping, pageHidden, currentFrames.length]);
 
   // Detect song change and trigger swap
   // Sequence: needle lifts (0→1→2) → records swap → needle lowers (2→1→0)
@@ -472,7 +586,16 @@ export default function App() {
       <img src={assets.frame} className="layer" alt="" draggable={false} />
 
       {/* Window title */}
-      <div className="window-title">cupid player</div>
+      <div className="window-title">Dianita player</div>
+
+      {/* Album-art colour glow behind the record */}
+      <div
+        className="art-glow"
+        style={{
+          background: `radial-gradient(circle, ${glowColor} 0%, transparent 70%)`,
+          opacity: glowColor === 'transparent' ? 0 : (isPlaying ? 0.6 : 0.32),
+        }}
+      />
 
       {/* Record player centered in frame */}
       <img src={assets.recordPlayer} className="record-player" alt="" draggable={false} />
@@ -490,6 +613,10 @@ export default function App() {
           draggable={false}
         />
       )}
+
+      {/* Rotating sheen for a glossy vinyl look — runs only while playing */}
+      <div className={`vinyl-sheen ${isPlaying && !swapping ? 'spinning' : ''}`} />
+
       <img
         src={needleLifted ? assets.needleChangeFrames[needleChangeFrame] : assets.needlePlayFrames[needleFrame]}
         className="record-player"
@@ -692,26 +819,46 @@ export default function App() {
         </>
       )}
 
+      {/* Synced lyrics overlay */}
+      {showLyrics && (
+        <LyricsPanel
+          track={track}
+          currentTime={currentTime}
+          duration={duration}
+          onClose={() => setShowLyrics(false)}
+        />
+      )}
+
       {/* Settings panel */}
       {showSettings && (
         <div className="settings-panel">
           <div className="settings-panel-inner">
-            <div className="settings-label">theme</div>
-            <div className="settings-theme-row">
-              <button
-                className={`settings-theme-btn ${theme === 'pink' ? 'active' : ''}`}
-                onClick={() => { if (theme !== 'pink') toggleTheme(); }}
+            <div className="settings-tabs-header">
+              <button 
+                className={`settings-tab-btn ${settingsTab === 'music' ? 'active' : ''}`} 
+                onClick={() => setSettingsTab('music')}
               >
-                pink
+                music
               </button>
-              <button
-                className={`settings-theme-btn ${theme === 'blue' ? 'active' : ''}`}
-                onClick={() => { if (theme !== 'blue') toggleTheme(); }}
+              <button 
+                className={`settings-tab-btn ${settingsTab === 'us' ? 'active' : ''}`} 
+                onClick={() => setSettingsTab('us')}
               >
-                blue
+                us &lt;3
               </button>
             </div>
-            <div className="settings-label">music</div>
+            
+            {settingsTab === 'music' ? (
+              <>
+                <div className="settings-subtabs">
+                  <button className={`settings-subtab-btn ${musicSubTab === 'library' ? 'active' : ''}`} onClick={() => setMusicSubTab('library')}>library</button>
+                  <button className={`settings-subtab-btn ${musicSubTab === 'queue' ? 'active' : ''}`} onClick={() => setMusicSubTab('queue')}>queue</button>
+                  <button className={`settings-subtab-btn ${musicSubTab === 'look' ? 'active' : ''}`} onClick={() => setMusicSubTab('look')}>look</button>
+                </div>
+
+                {musicSubTab === 'library' && (
+                  <>
+                    <div className="settings-label">music</div>
             <SettingsDropdown
               value={musicService}
               options={[
@@ -743,6 +890,30 @@ export default function App() {
                 </button>
               ) : (
                 <>
+                  <input
+                    className="settings-input"
+                    type="text"
+                    placeholder="search songs…"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') runSearch(searchQuery); }}
+                  />
+                  {searching && <div className="settings-label">searching…</div>}
+                  {searchResults.length > 0 && (
+                    <div className="settings-playlist-list track-queue">
+                      {searchResults.map((t, i) => (
+                        <button
+                          key={t.uri ?? i}
+                          className="settings-playlist-item queue-item"
+                          onClick={() => playSearchResult(i)}
+                          title={`${t.title} — ${t.artist}`}
+                        >
+                          <span className="queue-title">{t.title}</span>
+                          <span className="queue-artist">{t.artist}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <PlaylistList
                     loading={loadingPlaylists}
                     playlists={spotifyPlaylists}
@@ -886,8 +1057,90 @@ export default function App() {
                 </>
               )
             )}
+                  </>
+                )}
 
-            {settingsError && <div className="settings-error">{settingsError}</div>}
+                {musicSubTab === 'queue' && (
+                  source === 'streaming' && streamTracks.length > 0 ? (
+                    <>
+                      <div className="settings-label">
+                        tracks
+                        {spotifyViaSdk && !playerReady && ' · connecting…'}
+                        {isSpotifyStreaming && !widevineReady && ' · via youtube'}
+                        {playerLoading && ' · loading…'}
+                      </div>
+                      <div className="settings-playlist-list track-queue queue-tall">
+                        {streamTracks.map((t, i) => (
+                          <button
+                            key={t.uri ?? t.videoId ?? i}
+                            className={`settings-playlist-item queue-item ${i === trackIndex ? 'active' : ''}`}
+                            onClick={() => playIndex?.(i)}
+                            title={`${t.title}${t.artist ? ` — ${t.artist}` : ''}`}
+                          >
+                            <span className="queue-title">
+                              {i === trackIndex && isPlaying ? '♪ ' : ''}{t.title}
+                            </span>
+                            {t.artist && <span className="queue-artist">{t.artist}</span>}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="settings-label">nothing playing yet — pick something from library</div>
+                  )
+                )}
+
+                {musicSubTab === 'look' && (
+                  <>
+                    <div className="settings-label">theme</div>
+                    <div className="settings-theme-row">
+                      <button
+                        className={`settings-theme-btn ${theme === 'pink' ? 'active' : ''}`}
+                        onClick={() => { if (theme !== 'pink') toggleTheme(); }}
+                      >
+                        pink
+                      </button>
+                      <button
+                        className={`settings-theme-btn ${theme === 'blue' ? 'active' : ''}`}
+                        onClick={() => { if (theme !== 'blue') toggleTheme(); }}
+                      >
+                        blue
+                      </button>
+                    </div>
+                    <div className="settings-label">view</div>
+                    <div className="settings-theme-row">
+                      <button
+                        className={`settings-theme-btn ${showLyrics ? 'active' : ''}`}
+                        onClick={() => setShowLyrics((v) => !v)}
+                      >
+                        lyrics
+                      </button>
+                      <button
+                        className={`settings-theme-btn ${miniMode ? 'active' : ''}`}
+                        onClick={() => setMiniMode((v) => !v)}
+                      >
+                        {miniMode ? 'exit mini' : 'mini'}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </>
+            ) : (
+              <div className="us-tab">
+                <div className="us-title">Diana {`<3`} Omer</div>
+                <div className="settings-label">until we meet :</div>
+                <div className="us-countdown">
+                  <Countdown targetDate={new Date('2026-07-01T00:00:00')} />
+                </div>
+                <div className="us-time">
+                  {currentTimeObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </div>
+              </div>
+            )}
+
+            {(settingsError || playerError) && (
+              <div className="settings-error">{settingsError || playerError}</div>
+            )}
           </div>
         </div>
       )}

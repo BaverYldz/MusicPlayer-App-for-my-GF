@@ -122,6 +122,41 @@ export async function fetchPlaylistTracks(playlistId) {
 }
 
 /**
+ * Search Spotify for tracks. Returns the same normalised track shape as
+ * fetchPlaylistTracks so results can be played directly.
+ *
+ * @param {string} query
+ * @param {number} limit
+ * @returns {Promise<Array<{ title, artist, art, uri }>>}
+ */
+export async function searchTracks(query, limit = 20) {
+  const token = await getAccessToken();
+  if (!token) throw new Error('Not authenticated with Spotify');
+  if (!query || !query.trim()) return [];
+
+  const q = encodeURIComponent(query.trim());
+  const res = await fetchWithRetry(
+    `${API_BASE}/search?q=${q}&type=track&limit=${limit}&market=from_token`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Spotify search error ${res.status}: ${text}`);
+  }
+
+  const data = await res.json();
+  return (data.tracks?.items || [])
+    .filter((t) => t && t.uri)
+    .map((t) => ({
+      title: t.name,
+      artist: t.artists.map((a) => a.name).join(', '),
+      art: t.album?.images?.[0]?.url ?? null,
+      uri: t.uri,
+    }));
+}
+
+/**
  * Fetch the current user's playlists.
  *
  * @returns {Promise<Array<{ id: string, name: string, image: string|null, trackCount: number }>>}
@@ -156,6 +191,67 @@ export async function fetchMyPlaylists() {
   }
 
   return playlists;
+}
+
+/**
+ * Start playback on a specific Connect device (the Web Playback SDK player).
+ *
+ * Prefer a context (playlist URI) so the full queue — including >100 tracks —
+ * is handled by Spotify and next/prev work natively. Falls back to an explicit
+ * list of track URIs (capped at Spotify's 100-URI limit) when no context exists.
+ *
+ * @param {string} deviceId
+ * @param {{ contextUri?: string, uris?: string[], offsetUri?: string, offsetIndex?: number }} opts
+ */
+export async function startPlayback(deviceId, { contextUri, uris, offsetUri, offsetIndex = 0 } = {}) {
+  const token = await getAccessToken();
+  if (!token) throw new Error('Not authenticated with Spotify');
+
+  const body = {};
+  if (contextUri) {
+    body.context_uri = contextUri;
+    body.offset = offsetUri ? { uri: offsetUri } : { position: offsetIndex };
+  } else if (uris && uris.length) {
+    body.uris = uris.slice(0, 100);
+    body.offset = { position: Math.min(offsetIndex, 99) };
+  } else {
+    return; // nothing to play
+  }
+
+  const res = await fetch(
+    `${API_BASE}/me/player/play?device_id=${encodeURIComponent(deviceId)}`,
+    {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+  );
+
+  // 204 = success with no content; 202 = accepted (device waking up)
+  if (!res.ok && res.status !== 204) {
+    const text = await res.text();
+    throw new Error(`Spotify play failed (${res.status}): ${text}`);
+  }
+}
+
+/** Toggle shuffle on a device. Best-effort — failures are swallowed. */
+export async function setShuffle(deviceId, state) {
+  const token = await getAccessToken();
+  if (!token) return;
+  await fetch(
+    `${API_BASE}/me/player/shuffle?state=${state ? 'true' : 'false'}&device_id=${encodeURIComponent(deviceId)}`,
+    { method: 'PUT', headers: { Authorization: `Bearer ${token}` } },
+  ).catch(() => {});
+}
+
+/** Set repeat mode ('off' | 'track' | 'context') on a device. Best-effort. */
+export async function setRepeat(deviceId, state) {
+  const token = await getAccessToken();
+  if (!token) return;
+  await fetch(
+    `${API_BASE}/me/player/repeat?state=${state}&device_id=${encodeURIComponent(deviceId)}`,
+    { method: 'PUT', headers: { Authorization: `Bearer ${token}` } },
+  ).catch(() => {});
 }
 
 /**
