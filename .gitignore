@@ -1,4 +1,3 @@
-.claude/
 *.p8
 .env
 node_modules/
@@ -7,6 +6,10 @@ dist-electron/
 out/
 .vite/
 bin/
+
+# Build-output archives. GitHub rejects any file over 100 MB, and a zipped
+# out/ folder blows past that instantly.
+*.zip
 
 .DS_Store
 Thumbs.db
