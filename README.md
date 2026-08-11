@@ -8,8 +8,12 @@ A pixel-art desktop music player built with Electron, Vite, and React.
 - Record swap animation on song change (pink/blue vinyl alternation)
 - Interactive progress bar with draggable star indicator
 - Marquee scrolling for long track titles
+- Synced lyrics overlay — timed lines highlight and auto-scroll with the track, via LRCLIB (free, no API key). Falls back to plain lyrics when no synced version exists
+- Album-art glow — the halo behind the record is tinted with the artwork's dominant colour
+- Mini mode — shrink the player to a small window docked in the bottom-right corner
+- Shuffle and repeat, cycled from a single button (normal → shuffle → repeat)
 - Pink and blue theme switching with persistent preference
-- Spotify integration — browse your playlists and play tracks via yt-dlp
+- Spotify integration — real Spotify playback via the Web Playback SDK, with automatic fallback to YouTube audio when DRM playback isn't available
 - Apple Music integration — browse your library playlists via MusicKit JS
 - YouTube playlists — paste any public playlist URL (no sign-in) or sign in with Google to browse your own
 - Local MP3 playback
@@ -89,13 +93,39 @@ On first launch, the installed app seeds this folder with the bundled defaults. 
 
 3. In the app, hit the settings icon and the local tab is selected by default. Reload the app to pick up new edits — `playlist.json` is read on launch.
 
+### Filling in cover art automatically
+
+Rather than hunting down an `art` URL for every song, you can let the app find them:
+
+```bash
+node scripts/fetch-artwork.cjs
+```
+
+This walks `audio/playlist.json`, and for every entry **missing** an `art` field it searches the iTunes Search API by artist and title and writes the cover URL back into the file. Entries that already have `art` are left alone, so it's safe to re-run after adding songs.
+
 ### Supported formats
 
 `.mp3`, `.m4a`, `.aac`, `.flac`, `.wav`, `.ogg`, `.opus`.
 
+## Player Controls
+
+Beyond play/pause and skip, the extras live behind the settings icon under **view**:
+
+- **lyrics** — toggles the synced-lyrics overlay for the current track. Lyrics come from [LRCLIB](https://lrclib.net), which is free and needs no API key or account. Timed lines highlight and scroll themselves; if only unsynced lyrics exist you get the plain text, and if there's no match at all you get a friendly empty state.
+- **mini** — shrinks the window to a compact 230px-wide player pinned to the bottom-right of your screen. Hit **exit mini** to restore it.
+
+On the player itself, the shuffle/repeat button cycles through three states: normal → shuffle → repeat. It dims when set to normal so you can tell at a glance.
+
 ## Spotify Setup
 
-Stream any track from your Spotify playlists. Audio is fetched from YouTube via yt-dlp.
+Play tracks from your Spotify playlists. There are two playback paths, and the app picks between them for you at launch:
+
+| Path | When it's used | What plays |
+|------|----------------|------------|
+| **Web Playback SDK** | Widevine CDM installed **and** you have Spotify Premium | The real Spotify stream. The app registers itself as a Spotify Connect device. |
+| **YouTube bridge** | Widevine unavailable, or no Premium | The track is matched to YouTube and the audio is pulled with yt-dlp. The settings panel shows `· via youtube` when this path is active. |
+
+The Widevine CDM is what makes DRM-protected playback possible. It's downloaded on first launch by the [castlabs Electron build](https://github.com/castlabs/electron-releases) this project uses, so **the first run needs an internet connection**. If it fails to install, the app quietly falls back to the YouTube bridge rather than breaking.
 
 > **Note:** As of February 2026, Spotify requires the developer account that creates the app to have an active Premium subscription ([announcement](https://developer.spotify.com/blog/2026-02-06-update-on-developer-access-and-platform-security)). Without it, the Spotify API returns 403 for all users.
 
@@ -161,14 +191,18 @@ cp -r "out/mac-arm64/Dianita Player.app" /Applications/
 
 ## Tech Stack
 
-- **Electron** — desktop app shell (frameless window, IPC, system tray)
+- **Electron** ([castlabs build](https://github.com/castlabs/electron-releases)) — desktop app shell (frameless window, IPC, system tray). The castlabs fork is used for its Widevine CDM support, which DRM-protected Spotify playback requires
 - **Vite** — build tool and dev server
 - **React** — UI framework
 - **HTML5 Audio** — local MP3 playback
 - **yt-dlp** — YouTube audio streaming for Spotify/Apple/YouTube tracks; also fetches public YouTube playlist contents via `--flat-playlist`
 - **Spotify Web API** — playlist and metadata fetching (OAuth PKCE)
+- **Spotify Web Playback SDK** — real in-app Spotify streaming as a Connect device (Premium + Widevine)
 - **Apple MusicKit JS** — library playlist access (JWT auth)
 - **YouTube Data API v3** — sign-in browsing of the user's own playlists (Google OAuth PKCE, free quota)
+- **LRCLIB** — synced and plain lyrics (free, keyless, CORS-enabled)
+- **iTunes Search API** — cover-art lookup for local tracks (`scripts/fetch-artwork.cjs`)
+- **Canvas 2D** — samples the album art's dominant colour for the glow behind the record
 - **CSS** — custom properties for theming, calc-based responsive scaling
 - **Node.js** — main process (JWT generation, yt-dlp execution)
 - **jsonwebtoken** — Apple Music developer token generation
