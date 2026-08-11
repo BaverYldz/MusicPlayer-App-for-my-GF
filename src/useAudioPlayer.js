@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
  * Local audio player hook (HTML5 Audio).
  *
  * Tracks come from the user's editable playlist (audio/playlist.json),
- * loaded in App via window.cupid.getLocalPlaylist(). Files are resolved
+ * loaded in App via window.dianita.getLocalPlaylist(). Files are resolved
  * to file:// URLs through getAudioPath so spaces/Unicode work correctly.
  */
 export default function useAudioPlayer(tracks, playMode = 'normal', getAudioPath, active = true) {

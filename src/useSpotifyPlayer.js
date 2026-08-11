@@ -2,7 +2,7 @@
  * React hook for Spotify playback via YouTube audio streams.
  *
  * Spotify API supplies metadata/playlists; audio is fetched from YouTube
- * in the main process (cupid-audio:// protocol) and played via HTML5 Audio.
+ * in the main process (dianita-audio:// protocol) and played via HTML5 Audio.
  *
  * Same interface as useAudioPlayer.
  */
@@ -73,8 +73,8 @@ export default function useSpotifyPlayer(tracks, playMode = 'normal', active = t
     async function loadStream() {
       try {
         const url = t.videoId
-          ? await window.cupid.getStreamUrlById(t.videoId)
-          : await window.cupid.getStreamUrl(t.title, t.artist);
+          ? await window.dianita.getStreamUrlById(t.videoId)
+          : await window.dianita.getStreamUrl(t.title, t.artist);
         if (cancelled) return;
         // setting src triggers loading; an explicit audio.load() would reset it
         audio.src = url;
@@ -107,9 +107,9 @@ export default function useSpotifyPlayer(tracks, playMode = 'normal', active = t
       if (!t) return;
       prefetched.add(idx);
       if (t.videoId) {
-        window.cupid.getStreamUrlById(t.videoId).catch(() => {});
+        window.dianita.getStreamUrlById(t.videoId).catch(() => {});
       } else {
-        window.cupid.getStreamUrl(t.title, t.artist).catch(() => {});
+        window.dianita.getStreamUrl(t.title, t.artist).catch(() => {});
       }
     };
 

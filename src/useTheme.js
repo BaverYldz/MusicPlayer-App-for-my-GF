@@ -159,7 +159,7 @@ export default function useTheme() {
       } catch {
         // ignore
       }
-      window.cupid?.setTheme(next);
+      window.dianita?.setTheme(next);
       return next;
     });
   }, []);

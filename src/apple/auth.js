@@ -48,7 +48,7 @@ function loadMusicKitScript() {
 export async function initMusicKit() {
   if (musicKitInstance) return musicKitInstance;
 
-  const devToken = await window.cupid.getAppleMusicToken();
+  const devToken = await window.dianita.getAppleMusicToken();
   if (!devToken) throw new Error('No Apple Music developer token — check your .env and .p8 key file');
 
   localStorage.setItem(DEVELOPER_TOKEN_KEY, devToken);
@@ -58,7 +58,7 @@ export async function initMusicKit() {
   musicKitInstance = await window.MusicKit.configure({
     developerToken: devToken,
     app: {
-      name: 'Cupid Player',
+      name: 'Dianita Player',
       build: '1.0.0',
     },
   });

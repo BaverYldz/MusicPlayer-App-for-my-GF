@@ -59,7 +59,7 @@ In the app: settings → pick **youtube** from the music dropdown → **log in w
 
 The app will open your **default system browser** to Google's consent page. (Google blocks OAuth inside Electron's embedded view, which is why we punt to the system browser.)
 
-Because the app is in "Testing" status, Google will show a yellow **"Google hasn't verified this app"** warning page even for test users. This is normal — click **Advanced** at the bottom-left, then **Go to cupid-player (unsafe)**. The "(unsafe)" wording is scary but is just Google's stock text for unverified apps; you're the developer, so it's your own app.
+Because the app is in "Testing" status, Google will show a yellow **"Google hasn't verified this app"** warning page even for test users. This is normal — click **Advanced** at the bottom-left, then **Go to <your app name> (unsafe)**. The "(unsafe)" wording is scary but is just Google's stock text for unverified apps; you're the developer, so it's your own app.
 
 After approving the scope, the browser shows a confirmation page and the app lists your playlists. A "Liked Videos" entry is included automatically.
 
@@ -74,17 +74,17 @@ After approving the scope, the browser shows a confirmation page and the app lis
 ## Troubleshooting
 
 ### `Error 403: access_denied` on the Google sign-in page
-> *"cupid-player has not completed the Google verification process. The app is currently being tested..."*
+> *"<your app name> has not completed the Google verification process. The app is currently being tested..."*
 
 The Google account you tried to sign in with isn't on the **Test users** list of your OAuth consent screen. Open the [OAuth consent screen](https://console.cloud.google.com/apis/credentials/consent) in Google Cloud Console (correct project selected), scroll to **Test users**, click **+ Add users**, add your email, save. Then try logging in again.
 
 You can add up to 100 test users without going through Google's app verification.
 
 ### Yellow "Google hasn't verified this app" warning when signing in
-Expected — your app is in "Testing" status. Click **Advanced** at the bottom-left, then **Go to cupid-player (unsafe)**. Safe to bypass because it's your own app; the "unsafe" copy is generic.
+Expected — your app is in "Testing" status. Click **Advanced** at the bottom-left, then **Go to <your app name> (unsafe)**. Safe to bypass because it's your own app; the "unsafe" copy is generic.
 
-### Playlist plays back as silence / `502 Bad Gateway` from `cupid-audio://`
-The main process couldn't extract the audio stream from YouTube. Check the terminal where you ran `npm run dev` for a `[cupid-audio]` log line — that's the actual error.
+### Playlist plays back as silence / `502 Bad Gateway` from `dianita-audio://`
+The main process couldn't extract the audio stream from YouTube. Check the terminal where you ran `npm run dev` for a `[dianita-audio]` log line — that's the actual error.
 
 Most common cause: **yt-dlp binary missing or broken**. The fix path:
 

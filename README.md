@@ -1,4 +1,4 @@
-# dianita music player
+# Dianita Player
 
 A pixel-art desktop music player built with Electron, Vite, and React.
 
@@ -21,10 +21,10 @@ You only need 4 commands. Copy them one at a time:
 
 ```bash
 # 1. Download the code
-git clone https://github.com/cupidbity/cupid-music-player.git
+git clone https://github.com/BaverYldz/Dianita-player.git
 
 # 2. Step INTO the folder you just downloaded (this step is required!)
-cd cupid-music-player
+cd Dianita-player
 
 # 3. Install dependencies (also auto-downloads the yt-dlp binary into ./bin)
 npm install
@@ -172,3 +172,9 @@ cp -r "out/mac-arm64/Dianita Player.app" /Applications/
 - **CSS** — custom properties for theming, calc-based responsive scaling
 - **Node.js** — main process (JWT generation, yt-dlp execution)
 - **jsonwebtoken** — Apple Music developer token generation
+
+## Credits
+
+The pixel-art assets (sprites, icons, and the record-player artwork) come from [cupidbity/cupid-music-player](https://github.com/cupidbity/cupid-music-player). Full credit to that project for the visual assets.
+
+Everything else in this repo — the app itself and all the features built on top of those assets — is my own work.

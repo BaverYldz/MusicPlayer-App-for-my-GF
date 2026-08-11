@@ -26,11 +26,11 @@ app.commandLine.appendSwitch('no-sandbox');
 // Must be registered as privileged before app.whenReady fires.
 protocol.registerSchemesAsPrivileged([
   {
-    scheme: 'cupid-audio',
+    scheme: 'dianita-audio',
     privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true },
   },
   {
-    scheme: 'cupid-local',
+    scheme: 'dianita-local',
     privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true },
   },
 ]);
@@ -263,7 +263,7 @@ async function getStreamUrl(title, artist) {
       // Best-effort pre-warm so the renderer's protocol fetch hits the decipher cache
       resolveStreamUrl(videoId).catch(() => {});
 
-      const url = `cupid-audio://stream?id=${encodeURIComponent(videoId)}`;
+      const url = `dianita-audio://stream?id=${encodeURIComponent(videoId)}`;
       streamCache.set(cacheKey, { url, time: Date.now() });
       return url;
     } finally {
@@ -275,12 +275,12 @@ async function getStreamUrl(title, artist) {
   return promise;
 }
 
-// Direct cupid-audio URL for a known YouTube video ID — skips the search step
+// Direct dianita-audio URL for a known YouTube video ID — skips the search step
 // used by Spotify/Apple. Best-effort pre-warms the decipher cache.
 function streamUrlForVideoId(videoId) {
   if (!YT_ID_RE.test(videoId)) throw new Error('Invalid YouTube video ID');
   resolveStreamUrl(videoId).catch(() => {});
-  return `cupid-audio://stream?id=${encodeURIComponent(videoId)}`;
+  return `dianita-audio://stream?id=${encodeURIComponent(videoId)}`;
 }
 
 // Fetch a public/unlisted YouTube playlist via yt-dlp --flat-playlist.
@@ -602,7 +602,7 @@ ipcMain.handle('get-local-audio-path', (_e, filename) => {
   }
   // Use a custom protocol so the dev renderer (served over http://) can play it —
   // <audio> won't load file:// URLs cross-origin.
-  return `cupid-local://audio/${encodeURIComponent(filename)}`;
+  return `dianita-local://audio/${encodeURIComponent(filename)}`;
 });
 
 ipcMain.handle('open-music-folder', async () => {
@@ -753,7 +753,7 @@ app.whenReady().then(async () => {
 
   seedUserAudioDirIfMissing().catch((err) => console.warn('[seed]', err.message));
 
-  protocol.handle('cupid-local', async (request) => {
+  protocol.handle('dianita-local', async (request) => {
     try {
       const u = new URL(request.url);
       const filename = decodeURIComponent(u.pathname.replace(/^\//, ''));
@@ -802,12 +802,12 @@ app.whenReady().then(async () => {
         },
       });
     } catch (err) {
-      console.error('[cupid-local]', err.message);
+      console.error('[dianita-local]', err.message);
       return new Response('not found', { status: 404 });
     }
   });
 
-  protocol.handle('cupid-audio', async (request) => {
+  protocol.handle('dianita-audio', async (request) => {
     try {
       const id = new URL(request.url).searchParams.get('id');
       if (!id) return new Response('missing id', { status: 400 });
@@ -831,7 +831,7 @@ app.whenReady().then(async () => {
         headers: respHeaders,
       });
     } catch (err) {
-      console.error('[cupid-audio]', err.message);
+      console.error('[dianita-audio]', err.message);
       return new Response('failed', { status: 502 });
     }
   });

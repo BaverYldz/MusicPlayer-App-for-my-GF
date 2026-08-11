@@ -50,11 +50,11 @@ export function parsePlaylistUrl(input) {
  * Returns tracks shaped for the streaming player.
  */
 export async function fetchPlaylistByUrl(playlistUrl) {
-  if (!window.cupid?.youtubeFetchPlaylist) {
+  if (!window.dianita?.youtubeFetchPlaylist) {
     throw new Error('YouTube playlist fetch is unavailable in this build');
   }
 
-  const entries = await window.cupid.youtubeFetchPlaylist(playlistUrl);
+  const entries = await window.dianita.youtubeFetchPlaylist(playlistUrl);
   return entries.map((e) => ({
     title: e.title,
     artist: e.artist || '',

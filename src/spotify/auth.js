@@ -69,8 +69,8 @@ export async function login() {
 
   const authUrl = `https://accounts.spotify.com/authorize?${params}`;
 
-  if (window.cupid?.openExternal) {
-    window.cupid.openExternal(authUrl);
+  if (window.dianita?.openExternal) {
+    window.dianita.openExternal(authUrl);
   } else {
     window.location.href = authUrl;
   }

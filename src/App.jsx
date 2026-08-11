@@ -44,7 +44,7 @@ function useResize(corner) {
       const dy = e.screenY - lastY;
       lastX = e.screenX;
       lastY = e.screenY;
-      window.cupid?.resize({ dx, dy, corner });
+      window.dianita?.resize({ dx, dy, corner });
     };
 
     const onMouseUp = () => {
@@ -256,9 +256,9 @@ export default function App() {
   const [miniMode, setMiniMode] = useState(false);
 
   const loadLocalPlaylist = useCallback(async () => {
-    if (!window.cupid?.getLocalPlaylist) return;
+    if (!window.dianita?.getLocalPlaylist) return;
     try {
-      const tracks = await window.cupid.getLocalPlaylist();
+      const tracks = await window.dianita.getLocalPlaylist();
       setLocalTracks(Array.isArray(tracks) ? tracks : []);
     } catch (err) {
       console.error('Failed to load local playlist:', err);
@@ -272,7 +272,7 @@ export default function App() {
   // resolved once at startup (the main process knows if the CDM installed).
   const [widevineReady, setWidevineReady] = useState(false);
   useEffect(() => {
-    window.cupid?.getWidevineReady?.()
+    window.dianita?.getWidevineReady?.()
       .then((v) => setWidevineReady(!!v))
       .catch(() => {});
   }, []);
@@ -283,7 +283,7 @@ export default function App() {
   // YouTube, Apple, and Spotify-without-Widevine (matched to YouTube audio).
   const streamingViaBridge = source === 'streaming' && !spotifyViaSdk;
 
-  const local = useAudioPlayer(localTracks, playMode, window.cupid?.getLocalAudioPath, source !== 'streaming');
+  const local = useAudioPlayer(localTracks, playMode, window.dianita?.getLocalAudioPath, source !== 'streaming');
   const bridge = useSpotifyPlayer(streamingViaBridge ? streamTracks : EMPTY_TRACKS, playMode, streamingViaBridge);
   const spotifySdk = useSpotifySdkPlayer(
     spotifyViaSdk ? streamTracks : EMPTY_TRACKS,
@@ -323,7 +323,7 @@ export default function App() {
 
   // Reflect mini-mode into the actual window (shrink + always-on-top).
   useEffect(() => {
-    window.cupid?.setMini?.(miniMode);
+    window.dianita?.setMini?.(miniMode);
   }, [miniMode]);
 
   // ── Spotify search ───────────────────────────────────────
@@ -800,9 +800,9 @@ export default function App() {
       <div className="btn btn-playmode" onClick={cyclePlayMode} title={playMode} />
 
       {/* Window control click targets */}
-      <div className="btn btn-minimize" onClick={() => window.cupid?.minimize()} />
-      <div className="btn btn-window" onClick={() => window.cupid?.maximize()} />
-      <div className="btn btn-exit" onClick={() => window.cupid?.close()} />
+      <div className="btn btn-minimize" onClick={() => window.dianita?.minimize()} />
+      <div className="btn btn-window" onClick={() => window.dianita?.maximize()} />
+      <div className="btn btn-exit" onClick={() => window.dianita?.close()} />
 
       {/* Settings button */}
       <div className="btn btn-settings" onClick={() => setShowSettings((v) => !v)} />

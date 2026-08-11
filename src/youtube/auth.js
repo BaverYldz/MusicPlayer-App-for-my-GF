@@ -62,7 +62,7 @@ export async function login() {
   if (!CLIENT_ID) {
     throw new Error('Missing VITE_YOUTUBE_CLIENT_ID — see YOUTUBE_SETUP.md');
   }
-  if (!window.cupid?.youtubeOauthStart) {
+  if (!window.dianita?.youtubeOauthStart) {
     throw new Error('YouTube sign-in is unavailable in this build');
   }
 
@@ -70,7 +70,7 @@ export async function login() {
   const challenge = await makeCodeChallenge(verifier);
   const state = randomString(32);
 
-  const { code, redirectUri } = await window.cupid.youtubeOauthStart({
+  const { code, redirectUri } = await window.dianita.youtubeOauthStart({
     clientId: CLIENT_ID,
     scope: SCOPE,
     state,
@@ -150,5 +150,5 @@ export function logout() {
 }
 
 export function cancelLogin() {
-  window.cupid?.youtubeOauthCancel?.();
+  window.dianita?.youtubeOauthCancel?.();
 }
